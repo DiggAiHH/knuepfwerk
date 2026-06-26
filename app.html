@@ -130,7 +130,8 @@
       <div class="field"><label>E-Mail</label><input id="email" type="email" placeholder="du@beispiel.de" autocomplete="email"></div>
       <button class="btn btn-gelb" id="loginBtn">Magic-Link senden</button>
       <div class="authmsg" id="authmsg"></div>
-      <div class="mini">Founders in Dortmund #2 · 16. Juli 2026</div>
+      <div class="mini">Founders in Dortmund #2 · 16. Juli 2026<br>
+        Mit dem Login stimmst du der <a href="datenschutz.html" style="color:var(--gelb);font-weight:700">Datenschutzerklärung</a> zu · <a href="impressum.html" style="color:var(--gelb);font-weight:700">Impressum</a></div>
     </div>
   </section>
 
@@ -317,6 +318,9 @@ async function onLoggedIn(user){
   show('s-app'); tab('card');
   $('loading').style.display='none';
   if(pendingConnect){ const c=pendingConnect; pendingConnect=null; await connectByCode(c.qr_token); }
+  else if(!PROFILE.role && !PROFILE.looking_for && !PROFILE.offering){
+    openProfile(); toast('Willkommen! Trag kurz deinen Namen & „suche / biete" ein.');
+  }
 }
 async function ensureProfile(){
   let { data } = await sb.from('profiles').select('*').eq('user_id', ME.id).maybeSingle();
