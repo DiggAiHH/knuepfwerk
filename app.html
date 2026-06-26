@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Knüpfwerk</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --blau:#003696; --blau-d:#002a73; --creme:#fdf9e7; --rot:#d4032b; --gelb:#f5d80f;
+    --tinte:#13203a; --grau:#5b6478; --linie:#e7e1cc; --weiss:#fff; --gruen:#1f9d6b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--tinte); background:var(--creme); -webkit-font-smoothing:antialiased; line-height:1.55}
+  a{color:inherit}
+  .wrap{max-width:520px; margin:0 auto; min-height:100vh; background:var(--creme); position:relative; display:flex; flex-direction:column}
+  .screen{display:none; flex:1; flex-direction:column}
+  .screen.on{display:flex}
+  .pad{padding:20px 18px 96px}
+  .scroll{flex:1; overflow-y:auto}
+
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; border:0; cursor:pointer; font-family:inherit; font-weight:800; font-size:15px; padding:14px 20px; border-radius:12px; width:100%; transition:.15s}
+  .btn:active{transform:scale(.98)} .btn:disabled{opacity:.55}
+  .btn-gelb{background:var(--gelb); color:var(--blau-d)} .btn-blau{background:var(--blau); color:#fff}
+  .btn-out{background:#fff; color:var(--blau); border:1.5px solid var(--linie)}
+  .btn-sm{padding:11px 14px; font-size:14px; border-radius:11px; width:auto}
+  .field{margin-bottom:12px}
+  .field label{display:block; font-size:12px; font-weight:800; color:var(--grau); margin-bottom:5px}
+  input,textarea,select{width:100%; border:1.5px solid var(--linie); border-radius:11px; padding:12px 13px; font-size:15px; font-family:inherit; background:#fff; color:var(--tinte)}
+  input:focus,textarea:focus{outline:2px solid var(--blau)}
+  textarea{resize:none; height:74px}
+
+  /* AUTH */
+  #s-auth{justify-content:center; background:linear-gradient(168deg,var(--blau),var(--blau-d) 80%); color:#fff}
+  #s-auth .inner{padding:30px 26px}
+  .logo{display:flex; align-items:center; gap:10px; font-weight:900; font-size:25px; letter-spacing:-.6px}
+  .logo .b{width:40px;height:40px;border-radius:11px;background:var(--gelb);color:var(--blau-d);display:grid;place-items:center;font-size:22px}
+  .sub{color:rgba(255,255,255,.82); font-size:15px; margin:8px 0 26px}
+  #s-auth label{color:rgba(255,255,255,.8)}
+  #s-auth input{background:rgba(255,255,255,.96)}
+  .authmsg{margin-top:14px; font-size:13.5px; color:var(--gelb); font-weight:700; text-align:center; min-height:18px}
+  .mini{font-size:12px; color:rgba(255,255,255,.6); text-align:center; margin-top:18px}
+
+  /* APP BAR + TABS */
+  .appbar{display:flex; align-items:center; gap:11px; padding:16px 16px 12px; background:var(--creme); border-bottom:1px solid var(--linie); position:sticky; top:0; z-index:20}
+  .appbar .av{width:38px;height:38px;border-radius:50%;background:var(--gelb);color:var(--blau-d);display:grid;place-items:center;font-weight:900;font-size:16px; cursor:pointer; flex:none}
+  .appbar .nm{font-weight:900; font-size:15px; line-height:1.1; flex:1; min-width:0; cursor:pointer}
+  .appbar .nm small{display:block; font-weight:600; color:var(--grau); font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .iconbtn{width:34px;height:34px;border-radius:9px;border:1px solid var(--linie);background:#fff;color:var(--grau);cursor:pointer;font-size:14px;flex:none}
+
+  .tab{display:none} .tab.on{display:block; animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .h-sec{font-size:19px; font-weight:900; letter-spacing:-.3px}
+  .sub-sec{color:var(--grau); font-size:13.5px; margin-top:2px}
+
+  .vcard{background:linear-gradient(160deg,var(--blau),var(--blau-d)); color:#fff; border-radius:22px; padding:20px; position:relative; overflow:hidden; box-shadow:0 16px 36px rgba(0,30,90,.25); margin-top:14px}
+  .vcard .st{position:absolute; top:0;left:0;right:0;height:7px; background:linear-gradient(90deg,var(--gelb),var(--rot))}
+  .vrow{display:flex; align-items:center; gap:12px; margin-top:4px}
+  .vcard .av{width:48px;height:48px;border-radius:50%;background:var(--gelb);color:var(--blau-d);display:grid;place-items:center;font-weight:900;font-size:20px}
+  .vcard .nm{font-weight:900;font-size:18px} .vcard .rl{opacity:.85;font-size:13px}
+  .qrbox{background:#fff;border-radius:16px;padding:14px;width:188px;margin:16px auto 6px;display:grid;place-items:center}
+  #myqr img,#myqr canvas{display:block}
+  .qrcap{text-align:center;opacity:.85;font-size:11px}
+  .tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;padding:6px 11px;border-radius:999px}
+  .t-w{background:rgba(255,255,255,.16);color:#fff} .t-g{background:rgba(31,157,107,.14);color:var(--gruen)}
+  .t-b{background:rgba(0,54,150,.1);color:var(--blau)} .t-r{background:rgba(212,3,43,.1);color:var(--rot)} .t-y{background:rgba(245,216,15,.32);color:#7a5b00}
+  .twobtn{display:flex;gap:10px;margin-top:14px}
+
+  .card{background:#fff;border:1px solid var(--linie);border-radius:16px;padding:14px;margin-top:11px}
+  .ccard{background:#fff;border:1px solid var(--linie);border-radius:16px;padding:14px;margin-top:11px;position:relative}
+  .ccard.fresh{border-color:var(--gruen);box-shadow:0 6px 16px rgba(31,157,107,.12)}
+  .ctop{display:flex;align-items:center;gap:11px}
+  .avc{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:15px;color:#fff;flex:none}
+  .goal{font-size:13px;background:var(--creme);border:1px solid var(--linie);border-radius:10px;padding:9px 11px;margin-top:10px}
+  .goal b{color:var(--blau)}
+  .status{position:absolute;top:13px;right:13px;font-size:10.5px;font-weight:900;padding:5px 9px;border-radius:999px}
+  .s-open{background:rgba(212,3,43,.1);color:var(--rot)} .s-done{background:rgba(31,157,107,.14);color:var(--gruen)}
+
+  .finder{margin:16px auto 0;max-width:300px;border-radius:18px;overflow:hidden;background:#0b1730;position:relative;aspect-ratio:1}
+  #cam{width:100%;height:100%;object-fit:cover;display:block}
+  .finder .frame{position:absolute;inset:34px;border:3px solid var(--gelb);border-radius:14px;box-shadow:0 0 0 100vmax rgba(11,23,48,.35)}
+  .privacy{display:flex;gap:9px;background:#fff;border:1px solid var(--linie);border-radius:13px;padding:12px;margin-top:14px;font-size:12px;color:var(--grau)}
+
+  .capcard{background:#fff;border:1px solid var(--linie);border-radius:16px;padding:14px;margin-top:11px}
+  .captop{display:flex;align-items:center;gap:10px}
+  .cdot{width:13px;height:13px;border-radius:50%;flex:none;background:var(--blau)}
+  .seatsbadge{font-size:11px;font-weight:900;color:var(--blau);background:rgba(0,54,150,.08);padding:5px 9px;border-radius:999px;flex:none}
+  .ctopic{font-size:12.5px;background:var(--creme);border:1px solid var(--linie);border-radius:11px;padding:9px 11px;margin-top:10px;font-style:italic}
+  .caprow{display:flex;align-items:center;gap:10px;margin-top:11px}
+  .rounds{display:flex;gap:7px;flex:1}
+  .rpill{border:1.5px solid var(--linie);background:#fff;color:var(--grau);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+  .rpill.on{background:var(--blau);color:#fff;border-color:var(--blau)}
+  .meetbtn{border:1.5px solid var(--blau);background:#fff;color:var(--blau);border-radius:10px;padding:7px 13px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;flex:none}
+  .meetbtn.req{background:var(--gruen);border-color:var(--gruen);color:#fff}
+  .dirrow{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid var(--linie);border-radius:14px;padding:11px 13px;margin-top:10px}
+
+  .inbox{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(245,216,15,.25),rgba(0,54,150,.06));border:1px solid #efe6bf;border-radius:14px;padding:11px 13px;margin-top:14px}
+  .empty{color:var(--grau);font-size:13.5px;text-align:center;padding:24px 10px}
+
+  .tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;height:70px;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border-top:1px solid var(--linie);display:flex;padding:6px 6px 12px;z-index:30}
+  .tabbar button{flex:1;border:0;background:transparent;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--grau);font-size:10.5px;font-weight:800;position:relative}
+  .tabbar button .ic{font-size:20px;line-height:1}
+  .tabbar button.on{color:var(--blau)}
+  .tabbar .scanbtn .ic{width:46px;height:46px;border-radius:14px;background:var(--blau);color:var(--gelb);display:grid;place-items:center;margin-top:-12px;box-shadow:0 8px 18px rgba(0,54,150,.35);font-size:22px}
+  .badge{position:absolute;top:-2px;right:50%;transform:translateX(15px);background:var(--rot);color:#fff;font-size:9px;font-weight:900;min-width:15px;height:15px;border-radius:99px;display:grid;place-items:center;padding:0 4px}
+
+  .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(14px);background:var(--tinte);color:#fff;font-size:13px;font-weight:700;padding:12px 16px;border-radius:12px;opacity:0;transition:.3s;z-index:80;box-shadow:0 10px 26px rgba(0,0,0,.3);max-width:90%;text-align:center;pointer-events:none}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .loading{position:fixed;inset:0;background:var(--creme);display:grid;place-items:center;z-index:200;color:var(--grau);font-weight:700}
+  .modal{position:fixed;inset:0;background:rgba(11,23,48,.45);display:none;align-items:flex-end;justify-content:center;z-index:90}
+  .modal.on{display:flex}
+  .sheet{background:var(--creme);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:20px 18px 26px;max-height:88vh;overflow-y:auto}
+  .lab{font-size:12.5px;font-weight:800;margin:14px 0 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1.5px solid var(--linie);background:#fff;color:var(--grau);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+  .chip.sel{border-color:var(--blau);background:rgba(0,54,150,.07);color:var(--blau)}
+</style>
+</head>
+<body>
+<div class="loading" id="loading">Knüpfwerk lädt …</div>
+
+<div class="wrap">
+  <!-- ===== AUTH ===== -->
+  <section class="screen" id="s-auth">
+    <div class="inner">
+      <div class="logo"><span class="b">🥨</span> Knüpfwerk</div>
+      <div class="sub">Dein Netzwerk, das dranbleibt. Melde dich per Magic-Link an — kein Passwort nötig.</div>
+      <div class="field"><label>E-Mail</label><input id="email" type="email" placeholder="du@beispiel.de" autocomplete="email"></div>
+      <button class="btn btn-gelb" id="loginBtn">Magic-Link senden</button>
+      <div class="authmsg" id="authmsg"></div>
+      <div class="mini">Founders in Dortmund #2 · 16. Juli 2026</div>
+    </div>
+  </section>
+
+  <!-- ===== APP ===== -->
+  <section class="screen" id="s-app">
+    <div class="appbar">
+      <div class="av" id="barAv" onclick="openProfile()">·</div>
+      <div class="nm" id="barNm" onclick="openProfile()">…<small id="barRole"></small></div>
+      <button class="iconbtn" title="Abmelden" onclick="logout()">⎋</button>
+    </div>
+
+    <div class="scroll">
+      <!-- KARTE -->
+      <div class="tab on" id="tab-card"><div class="pad">
+        <div class="h-sec">Meine Visitenkarte</div>
+        <div class="sub-sec">Lass dich scannen — euer Kontakt wird gespeichert.</div>
+        <div class="vcard">
+          <div class="st"></div>
+          <div class="vrow"><div class="av" id="cardAv">·</div>
+            <div><div class="nm" id="cardNm">…</div><div class="rl" id="cardRl"></div></div></div>
+          <div class="qrbox"><div id="myqr"></div></div>
+          <div class="qrcap">Scannen lassen, um sich zu verbinden</div>
+          <div class="tags" id="cardTags"></div>
+        </div>
+        <div class="twobtn">
+          <button class="btn btn-sm btn-blau" onclick="openProfile()">Profil bearbeiten</button>
+          <button class="btn btn-sm btn-out" onclick="shareCard()">Karte teilen</button>
+        </div>
+      </div></div>
+
+      <!-- EVENT -->
+      <div class="tab" id="tab-event"><div class="pad">
+        <div class="h-sec">Founders in Dortmund #2</div>
+        <div class="sub-sec">16. Juli 2026 · Chief-Table · wer ist da & welche Chancen</div>
+        <div id="meetInbox"></div>
+        <div class="h-sec" style="font-size:16px;margin-top:22px">Tisch-Captains</div>
+        <div class="sub-sec">Wähle deine Runde (max. 12 pro Tisch).</div>
+        <div id="captains"><div class="empty">lädt …</div></div>
+        <div class="h-sec" style="font-size:16px;margin-top:22px">Teilnehmer:innen</div>
+        <div class="sub-sec">„Sprechen?" sendet einen Gesprächswunsch.</div>
+        <div id="directory"><div class="empty">lädt …</div></div>
+      </div></div>
+
+      <!-- SCAN -->
+      <div class="tab" id="tab-scan"><div class="pad">
+        <div class="h-sec">Karte scannen</div>
+        <div class="sub-sec">Halte den QR-Code deines Gegenübers in den Rahmen.</div>
+        <div class="finder"><video id="cam" playsinline muted></video><div class="frame"></div></div>
+        <button class="btn btn-gelb" id="scanStart" style="margin-top:14px" onclick="startScan()">Kamera starten</button>
+        <div class="lab" style="margin-top:16px">… oder Code manuell eingeben</div>
+        <div style="display:flex;gap:10px">
+          <input id="manualCode" placeholder="Code von der Karte">
+          <button class="btn btn-sm btn-blau" style="width:auto" onclick="connectByCode(document.getElementById('manualCode').value.trim())">Verbinden</button>
+        </div>
+        <div class="privacy"><span>🔒</span><div>Erkennung läuft direkt auf dem Gerät (BarcodeDetector). Keine Bilder verlassen dein Handy.</div></div>
+      </div></div>
+
+      <!-- NETZWERK -->
+      <div class="tab" id="tab-net"><div class="pad">
+        <div class="h-sec">Mein Netzwerk</div>
+        <div class="sub-sec" id="netCount"></div>
+        <div id="netList"><div class="empty">lädt …</div></div>
+      </div></div>
+
+      <!-- DEEPFLOW -->
+      <div class="tab" id="tab-flow"><div class="pad">
+        <div class="h-sec">Deepflow</div>
+        <div class="sub-sec">Vorschläge, damit kein Kontakt liegen bleibt.</div>
+        <div class="h-sec" style="font-size:16px;margin-top:20px">Wen du treffen solltest</div>
+        <div id="matches"><div class="empty">lädt …</div></div>
+        <div class="card" style="margin-top:18px;font-size:12px;color:var(--grau)">⚖️ KI-Entwürfe werden gekennzeichnet (AI Act, Art. 50). Du sendest immer selbst. Die KI-Textentwürfe kommen mit dem Server-Teil — die Vorschläge hier sind regelbasiert &amp; erklärbar.</div>
+      </div></div>
+    </div>
+
+    <div class="tabbar">
+      <button class="on" data-tab="card" onclick="tab('card')"><span class="ic">🪪</span>Karte</button>
+      <button data-tab="event" onclick="tab('event')"><span class="ic">📅</span>Event</button>
+      <button class="scanbtn" data-tab="scan" onclick="tab('scan')"><span class="ic">⧉</span>Scannen</button>
+      <button data-tab="net" onclick="tab('net')"><span class="ic">🌐</span>Netzwerk</button>
+      <button data-tab="flow" onclick="tab('flow')"><span class="ic">✨</span>Deepflow<span class="badge" id="flowBadge" style="display:none">0</span></button>
+    </div>
+  </section>
+</div>
+
+<!-- PROFILE SHEET -->
+<div class="modal" id="profileModal">
+  <div class="sheet">
+    <div class="h-sec">Profil bearbeiten</div>
+    <div class="lab">Name</div><input id="pName">
+    <div class="lab">Rolle</div><input id="pRole" placeholder="z. B. Gründerin · FinTech">
+    <div class="lab">Firma / Bereich</div><input id="pCompany">
+    <div class="lab">Kurzvorstellung</div><textarea id="pBio"></textarea>
+    <div class="lab">🔎 Ich suche</div><input id="pLooking" placeholder="z. B. Pre-Seed, erste Kund:innen">
+    <div class="lab">🤝 Ich biete</div><input id="pOffering" placeholder="z. B. B2B-Sales, FinTech-Netzwerk">
+    <div class="lab">Sichtbarkeit</div>
+    <select id="pVis"><option value="attendees">Für Event-Teilnehmer:innen</option><option value="public">Öffentlich</option><option value="private">Privat</option></select>
+    <button class="btn btn-gelb" style="margin-top:18px" onclick="saveProfile()">Speichern</button>
+    <button class="btn btn-out" style="margin-top:10px" onclick="closeModal()">Schließen</button>
+  </div>
+</div>
+
+<!-- CONNECT / NOTE SHEET -->
+<div class="modal" id="connectModal">
+  <div class="sheet">
+    <div class="h-sec">Verbindung festhalten</div>
+    <div class="sub-sec">Der Zündfunke gegen das Vergessen.</div>
+    <div class="ccard" id="connWho"></div>
+    <div class="lab">🎯 Warum habt ihr euch verbunden?</div>
+    <input id="cGoal" placeholder="z. B. Pre-Seed besprechen">
+    <div class="lab">📝 Kurze Notiz</div>
+    <textarea id="cNote"></textarea>
+    <button class="btn btn-gelb" style="margin-top:16px" id="cSave" onclick="saveConnection()">Verbindung speichern</button>
+    <button class="btn btn-out" style="margin-top:10px" onclick="closeModal()">Abbrechen</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+// ===== CONFIG (öffentlich; RLS schützt die Daten) =====
+const SUPABASE_URL = 'https://dgoohmjarfskzrnfvsil.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_uQmmwittFLFQq_jSW-Kp9w_9A0umKNX';
+const EVENT_ID = '11111111-1111-1111-1111-111111111111';
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let ME = null;        // auth user
+let PROFILE = null;   // my profile row
+let pendingConnect = null; // {qr_token} aus ?connect=
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => (s==null?'':String(s)).replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+const initials = (n) => (n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+let toastT;
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2800); }
+
+// expose for inline onclick
+Object.assign(window, { tab, logout, openProfile, saveProfile, closeModal, shareCard, startScan, connectByCode, saveConnection });
+
+function show(screen){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===screen)); }
+function tab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.id==='tab-'+name));
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on', b.dataset.tab===name));
+  if(name==='event') loadEvent();
+  if(name==='net') loadNetwork();
+  if(name==='flow') loadMatches();
+  if(name!=='scan') stopScan();
+}
+function closeModal(){ document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on')); }
+
+/* ---------- AUTH ---------- */
+$('loginBtn').onclick = async () => {
+  const email = $('email').value.trim();
+  if(!email){ $('authmsg').textContent='Bitte E-Mail eingeben.'; return; }
+  $('loginBtn').disabled = true; $('authmsg').textContent='Sende …';
+  const redirect = location.origin + location.pathname;
+  const { error } = await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo: redirect } });
+  $('loginBtn').disabled = false;
+  $('authmsg').textContent = error ? ('Fehler: '+error.message) : '✓ Link gesendet — schau in dein Postfach (auch Spam).';
+};
+async function logout(){ await sb.auth.signOut(); location.href = location.origin+location.pathname; }
+
+/* ---------- BOOTSTRAP ---------- */
+async function boot(){
+  // ?connect=<qr_token>
+  const params = new URLSearchParams(location.search);
+  if(params.get('connect')) pendingConnect = { qr_token: params.get('connect') };
+
+  const { data:{ session } } = await sb.auth.getSession();
+  if(session){ await onLoggedIn(session.user); }
+  else { show('s-auth'); $('loading').style.display='none'; }
+
+  sb.auth.onAuthStateChange((_e, sess) => {
+    if(sess && (!ME || ME.id!==sess.user.id)) onLoggedIn(sess.user);
+  });
+}
+async function onLoggedIn(user){
+  ME = user;
+  $('loading').style.display='flex';
+  await ensureProfile();
+  await sb.from('event_attendees').upsert({ event_id:EVENT_ID, user_id:ME.id, status:'registered' }, { onConflict:'event_id,user_id' });
+  renderMe();
+  show('s-app'); tab('card');
+  $('loading').style.display='none';
+  if(pendingConnect){ const c=pendingConnect; pendingConnect=null; await connectByCode(c.qr_token); }
+}
+async function ensureProfile(){
+  let { data } = await sb.from('profiles').select('*').eq('user_id', ME.id).maybeSingle();
+  if(!data){
+    const name = (ME.email||'Gast').split('@')[0];
+    const ins = await sb.from('profiles').insert({ user_id:ME.id, name }).select().single();
+    data = ins.data;
+  }
+  PROFILE = data;
+}
+
+/* ---------- KARTE ---------- */
+function renderMe(){
+  const p = PROFILE || {};
+  $('barAv').textContent = initials(p.name); $('cardAv').textContent = initials(p.name);
+  $('barNm').firstChild.textContent = p.name || '—';
+  $('barRole').textContent = [p.role,p.company].filter(Boolean).join(' · ');
+  $('cardNm').textContent = p.name || '—';
+  $('cardRl').textContent = [p.role,p.company].filter(Boolean).join(' · ');
+  const tags=[]; if(p.looking_for) tags.push(`<span class="tag t-w">🔎 ${esc(p.looking_for)}</span>`);
+  if(p.offering) tags.push(`<span class="tag t-w">🤝 ${esc(p.offering)}</span>`);
+  $('cardTags').innerHTML = tags.join('');
+  // QR -> app URL with connect token
+  const url = location.origin + location.pathname + '?connect=' + encodeURIComponent(p.qr_token||'');
+  $('myqr').innerHTML='';
+  try{ new QRCode($('myqr'), { text:url, width:160, height:160, colorDark:'#003696', colorLight:'#ffffff' }); }
+  catch(e){ $('myqr').innerHTML='<div style="width:160px;height:160px;background:repeating-linear-gradient(45deg,#003696 0 10px,#fff 10px 20px);border-radius:8px"></div>'; }
+}
+function openProfile(){
+  const p=PROFILE||{};
+  $('pName').value=p.name||''; $('pRole').value=p.role||''; $('pCompany').value=p.company||'';
+  $('pBio').value=p.bio||''; $('pLooking').value=p.looking_for||''; $('pOffering').value=p.offering||'';
+  $('pVis').value=p.visibility||'attendees';
+  $('profileModal').classList.add('on');
+}
+async function saveProfile(){
+  const upd={ name:$('pName').value.trim()||'—', role:$('pRole').value.trim()||null, company:$('pCompany').value.trim()||null,
+    bio:$('pBio').value.trim()||null, looking_for:$('pLooking').value.trim()||null, offering:$('pOffering').value.trim()||null,
+    visibility:$('pVis').value };
+  const { data, error } = await sb.from('profiles').update(upd).eq('user_id',ME.id).select().single();
+  if(error){ toast('Fehler: '+error.message); return; }
+  PROFILE=data; renderMe(); closeModal(); toast('Profil gespeichert ✓');
+}
+function shareCard(){
+  const url = location.origin + location.pathname + '?connect=' + encodeURIComponent(PROFILE?.qr_token||'');
+  if(navigator.share){ navigator.share({ title:'Knüpfwerk', text:'Verbinde dich mit mir', url }); }
+  else { navigator.clipboard?.writeText(url); toast('Link kopiert ✓'); }
+}
+
+/* ---------- SCAN / CONNECT ---------- */
+let scanStream=null, scanLoop=null, detector=null;
+async function startScan(){
+  if(!('BarcodeDetector' in window)){ toast('Kamera-Scan hier nicht verfügbar — Code manuell eingeben'); return; }
+  try{
+    detector = detector || new BarcodeDetector({ formats:['qr_code'] });
+    scanStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' } });
+    $('cam').srcObject = scanStream; await $('cam').play();
+    $('scanStart').textContent='Suche QR-Code …';
+    scanLoop = setInterval(async ()=>{
+      try{ const codes = await detector.detect($('cam')); if(codes.length){ const raw=codes[0].rawValue; stopScan(); handleScanned(raw); } }catch(e){}
+    }, 600);
+  }catch(e){ toast('Kamera nicht freigegeben'); }
+}
+function stopScan(){
+  if(scanLoop){ clearInterval(scanLoop); scanLoop=null; }
+  if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; }
+  const s=$('scanStart'); if(s) s.textContent='Kamera starten';
+}
+function handleScanned(raw){
+  let token=raw;
+  try{ const u=new URL(raw); token=u.searchParams.get('connect')||raw; }catch(e){}
+  connectByCode(token);
+}
+async function connectByCode(token){
+  if(!token){ toast('Kein Code'); return; }
+  if(PROFILE && token===PROFILE.qr_token){ toast('Das ist deine eigene Karte 🙂'); return; }
+  const { data:other, error } = await sb.from('profiles').select('user_id,name,role,company,looking_for,offering').eq('qr_token',token).maybeSingle();
+  if(error || !other){ toast('Karte nicht gefunden'); return; }
+  // bestehende Verbindung?
+  const { data:ex } = await sb.from('connections').select('id')
+    .or(`and(scanner_id.eq.${ME.id},scanned_id.eq.${other.user_id}),and(scanner_id.eq.${other.user_id},scanned_id.eq.${ME.id})`).maybeSingle();
+  let connId = ex?.id;
+  if(!connId){
+    const { data:c, error:ce } = await sb.from('connections').insert({ scanner_id:ME.id, scanned_id:other.user_id, event_id:EVENT_ID, source:'scan', confirmed_by_scanner:true }).select().single();
+    if(ce){ toast('Fehler: '+ce.message); return; } connId=c.id;
+  }
+  // open note sheet
+  $('connWho').innerHTML = `<div class="ctop"><div class="avc" style="background:var(--blau)">${initials(other.name)}</div>
+    <div style="flex:1"><div style="font-weight:900">${esc(other.name)}</div><div style="color:var(--grau);font-size:12.5px">${esc([other.role,other.company].filter(Boolean).join(' · '))}</div></div>
+    <span class="tag t-g">verbunden ✓</span></div>`;
+  $('cGoal').value=''; $('cNote').value='';
+  $('cSave').dataset.conn=connId;
+  closeModal(); $('connectModal').classList.add('on');
+  show('s-app');
+}
+async function saveConnection(){
+  const connId=$('cSave').dataset.conn;
+  const goal=$('cGoal').value.trim()||null, note=$('cNote').value.trim()||null;
+  const { error } = await sb.from('connection_notes').insert({ connection_id:connId, author_id:ME.id, goal, note });
+  if(error){ toast('Fehler: '+error.message); return; }
+  closeModal(); toast('Verbindung gespeichert ✓'); tab('net');
+}
+
+/* ---------- NETZWERK ---------- */
+async function loadNetwork(){
+  const { data, error } = await sb.from('connections')
+    .select('*, connection_notes(goal,note,author_id)')
+    .or(`scanner_id.eq.${ME.id},scanned_id.eq.${ME.id}`).order('created_at',{ascending:false});
+  if(error){ $('netList').innerHTML=`<div class="empty">Fehler: ${esc(error.message)}</div>`; return; }
+  $('netCount').textContent = `${data.length} ${data.length===1?'Verbindung':'Verbindungen'}`;
+  if(!data.length){ $('netList').innerHTML='<div class="empty">Noch keine Verbindungen. Scanne eine Karte im Tab „Scannen".</div>'; return; }
+  // hole Namen der Gegenüber
+  const otherIds = data.map(c => c.scanner_id===ME.id ? c.scanned_id : c.scanner_id);
+  const { data:profs } = await sb.from('profiles').select('user_id,name,role,company').in('user_id', otherIds);
+  const pmap = Object.fromEntries((profs||[]).map(p=>[p.user_id,p]));
+  $('netList').innerHTML = data.map(c=>{
+    const oid = c.scanner_id===ME.id ? c.scanned_id : c.scanner_id;
+    const p = pmap[oid]||{name:'Kontakt'};
+    const myNote = (c.connection_notes||[]).find(n=>n.author_id===ME.id);
+    const goal = myNote?.goal || myNote?.note;
+    const done = c.confirmed_by_scanner && c.confirmed_by_scanned;
+    return `<div class="ccard"><span class="status ${done?'s-done':'s-open'}">${done?'verbunden ✓':'Follow-up offen'}</span>
+      <div class="ctop"><div class="avc" style="background:var(--blau)">${initials(p.name)}</div>
+      <div><div style="font-weight:900">${esc(p.name)}</div><div style="color:var(--grau);font-size:12.5px">${esc([p.role,p.company].filter(Boolean).join(' · '))}</div></div></div>
+      ${goal?`<div class="goal"><b>Ziel:</b> ${esc(goal)}</div>`:''}</div>`;
+  }).join('');
+}
+
+/* ---------- EVENT / CAPTAINS / MEET ---------- */
+async function loadEvent(){
+  const [{ data:tables }, { data:counts }, { data:myReqs }, { data:incoming }] = await Promise.all([
+    sb.from('event_tables').select('*').eq('event_id',EVENT_ID).order('created_at'),
+    sb.from('table_seat_counts').select('*'),
+    sb.from('meet_requests').select('to_user').eq('from_user',ME.id),
+    sb.from('meet_requests').select('from_user').eq('to_user',ME.id),
+  ]);
+  const { data:mySignups } = await sb.from('table_signups').select('table_id,round').eq('user_id',ME.id);
+  const cmap={}; (counts||[]).forEach(r=>{ (cmap[r.table_id]||(cmap[r.table_id]={}))[r.round]=r.taken; });
+  const signMap=Object.fromEntries((mySignups||[]).map(s=>[s.round,s.table_id]));
+  const colorOf={blau:'var(--blau)',rot:'var(--rot)',gruen:'var(--gruen)',gelb:'#caa400'};
+
+  // inbox
+  const inc=(incoming||[]).length;
+  $('meetInbox').innerHTML = inc ? `<div class="inbox"><span style="font-size:20px">✋</span><div><b>${inc} ${inc===1?'Person möchte':'Personen möchten'} mit dir sprechen</b><small style="display:block;color:var(--grau);font-size:11.5px">Gesprächswünsche fürs Event</small></div></div>` : '';
+
+  $('captains').innerHTML = (tables||[]).length ? tables.map(t=>{
+    const taken=(cmap[t.id]||{}); const r1=taken[1]||0, r2=taken[2]||0;
+    const minePick = (signMap[1]===t.id?1:(signMap[2]===t.id?2:0));
+    return `<div class="capcard"><div class="captop"><span class="cdot" style="background:${colorOf[t.color]||'var(--blau)'}"></span>
+      <div style="flex:1"><b>${esc(t.captain_name||'Captain')}</b><div style="color:var(--grau);font-size:12px">${esc(t.captain_role||'')}</div></div>
+      <span class="seatsbadge">${(r1+r2)}/${t.capacity*1}</span></div>
+      <div class="ctopic">${esc(t.topic)}</div>
+      ${t.intro_source==='orga'?'<div style="font-size:11px;color:var(--grau);margin-top:7px">✦ Vorstellung von der Orga ergänzt</div>':''}
+      <div class="caprow"><div class="rounds">
+        <span class="rpill ${minePick===1?'on':''}" data-t="${t.id}" data-r="1" data-cap="${t.capacity}">Runde 1 · ${r1}/${t.capacity}</span>
+        <span class="rpill ${minePick===2?'on':''}" data-t="${t.id}" data-r="2" data-cap="${t.capacity}">Runde 2 · ${r2}/${t.capacity}</span>
+      </div></div></div>`;
+  }).join('') : '<div class="empty">Noch keine Captains.</div>';
+  document.querySelectorAll('#captains .rpill').forEach(el=>el.onclick=()=>joinRound(el.dataset.t, +el.dataset.r));
+
+  // directory
+  const { data:dir } = await sb.from('profiles').select('user_id,name,role,company,looking_for')
+    .neq('user_id',ME.id).in('visibility',['public','attendees']).limit(50);
+  const sent=new Set((myReqs||[]).map(r=>r.to_user));
+  $('directory').innerHTML = (dir||[]).length ? dir.map(p=>`<div class="dirrow">
+    <div class="avc" style="background:var(--gruen)">${initials(p.name)}</div>
+    <div style="flex:1"><b style="font-size:13.5px">${esc(p.name)}</b><div style="color:var(--grau);font-size:12px">${esc([p.role,p.company].filter(Boolean).join(' · ')||p.looking_for||'')}</div></div>
+    <button class="meetbtn ${sent.has(p.user_id)?'req':''}" data-u="${p.user_id}">${sent.has(p.user_id)?'Gesendet ✓':'Sprechen?'}</button></div>`).join('')
+    : '<div class="empty">Noch niemand sichtbar. Lade Leute ein, sich anzumelden.</div>';
+  document.querySelectorAll('#directory .meetbtn').forEach(el=>el.onclick=()=>meetReq(el, el.dataset.u));
+}
+async function joinRound(tableId, round){
+  await sb.from('table_signups').delete().eq('user_id',ME.id).eq('round',round);
+  const { error } = await sb.from('table_signups').insert({ table_id:tableId, user_id:ME.id, round });
+  if(error){ toast(error.message.includes('voll')?'Tisch ist voll (Runde '+round+')':'Fehler: '+error.message); }
+  else toast('Platz gesichert · Runde '+round);
+  loadEvent();
+}
+async function meetReq(btn, toUser){
+  if(btn.classList.contains('req')) return;
+  const { error } = await sb.from('meet_requests').insert({ from_user:ME.id, to_user:toUser, event_id:EVENT_ID });
+  if(error){ toast('Fehler: '+error.message); return; }
+  btn.classList.add('req'); btn.textContent='Gesendet ✓';
+  toast('Gesprächswunsch gesendet — ihr könnt euch vorbereiten');
+}
+
+/* ---------- DEEPFLOW (regelbasiertes Matchmaking, client-safe) ---------- */
+function toks(s){ return String(s||'').toLowerCase().split(/[^a-zäöüß0-9]+/).filter(w=>w.length>2); }
+async function loadMatches(){
+  const { data:dir } = await sb.from('profiles').select('user_id,name,role,company,looking_for,offering')
+    .neq('user_id',ME.id).in('visibility',['public','attendees']).limit(50);
+  const me=PROFILE||{}; const myOffer=new Set(toks(me.offering)); const myLook=new Set(toks(me.looking_for));
+  const scored=(dir||[]).map(p=>{
+    let s=0; const reasons=[];
+    const o1=toks(p.offering).filter(w=>myLook.has(w)); if(o1.length){ s+=0.5; reasons.push('bietet, was du suchst'); }
+    const o2=toks(p.looking_for).filter(w=>myOffer.has(w)); if(o2.length){ s+=0.3; reasons.push('sucht, was du bietest'); }
+    const rA=(me.role||'').toLowerCase(), rB=(p.role||'').toLowerCase();
+    if((rA.includes('gründ')&&/(invest|angel|vc)/.test(rB))||(/(invest|angel|vc)/.test(rA)&&rB.includes('gründ'))){ s+=0.2; reasons.push('Rollen ergänzen sich'); }
+    return { p, s, reasons };
+  }).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,6);
+  $('matches').innerHTML = scored.length ? scored.map(({p,s,reasons})=>`<div class="card" style="display:flex;align-items:center;gap:11px">
+    <div class="avc" style="background:var(--blau)">${initials(p.name)}</div>
+    <div style="flex:1"><b style="font-size:13.5px">${esc(p.name)}</b><div style="color:var(--gruen);font-size:11.5px;font-weight:800">↳ ${esc(reasons.join(' · '))} · ${Math.round(s*100)}% Match</div></div>
+    <button class="meetbtn" onclick="this.classList.add('req');this.textContent='Gesendet ✓';window.__meet&&window.__meet('${p.user_id}')">Sprechen?</button></div>`).join('')
+    : '<div class="empty">Noch keine Matches — fülle dein Profil („suche/biete") aus, dann wird es besser.</div>';
+}
+window.__meet = async (u)=>{ await sb.from('meet_requests').insert({ from_user:ME.id, to_user:u, event_id:EVENT_ID }); toast('Gesprächswunsch gesendet'); };
+
+boot();
+</script>
+</body>
+</html>
